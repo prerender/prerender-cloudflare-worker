@@ -105,6 +105,13 @@ const IGNORE_EXTENSIONS = [
   '.webmanifest'
 ];
 
+// The only request headers that the worker passes on to Prerender.
+const FORWARDED_HEADERS = [
+  'user-agent',
+  'accept',
+  'accept-language'
+];
+
 /**
  * This attaches the event listener that gets invoked when CloudFlare receives
  * a request.
@@ -159,7 +166,12 @@ function containsOneOfThem(array, element) {
 function prerenderRequest(request) {
   const { url, headers } = request;
   const prerenderUrl = `https://service.prerender.io/${url}`;
-  const headersToSend = new Headers(headers);
+  const headersToSend = new Headers();
+
+  for (const name of FORWARDED_HEADERS) {
+    const value = headers.get(name);
+    if (value) headersToSend.set(name, value);
+  }
 
   headersToSend.set('X-Prerender-Token', API_KEY);
 
